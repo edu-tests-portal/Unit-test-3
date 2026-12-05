@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex, nofollow">
+<title>Unit Test 3</title>
+<style>
+:root{
+  --bg:#eef6e3; --bg2:#e4f0d5;
+  --surface:#ffffff; --surface2:#f7fbf1;
+  --ink:#2f2a21; --ink-soft:#6d6454; --ink-faint:#9a9285;
+  --line:#d5e3c2; --line-strong:#b9cfa0;
+  --accent:#43892f; --accent-dark:#356d25; --accent-soft:#e2f0d2;
+  --warn:#9d5a16; --warn-soft:#fdf1dd;
+  --danger:#a83232; --danger-soft:#fbeaea;
+  --r:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(47,42,33,.06), 0 4px 16px rgba(47,42,33,.05);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding:0 0 88px; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:clamp(20px,4.6vw,24px);line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:16px;margin:30px 0 10px;color:var(--ink-soft);font-weight:700;
+   text-transform:uppercase;letter-spacing:.07em}
+p{margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+      padding:20px;box-shadow:var(--shadow);margin:0 0 16px}
+.muted{color:var(--ink-soft);font-size:15px}
+.tiny{font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.hidden{display:none !important}
+
+/* Запрет выделения текста вопросов во время теста */
+body.testing #app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.testing #app input, body.testing #app textarea{-webkit-user-select:text;user-select:text}
+
+/* Visual Shield: водяной знак и мгновенная «шторка» */
+#wm-layer{
+  position:fixed; inset:0; z-index:40; pointer-events:none;
+  background-repeat:repeat; display:none;
+}
+body.testing #wm-layer{display:block}
+body.testing.blurred #app{filter:blur(18px); transition:none !important}
+#privacy-veil{
+  position:fixed; inset:0; z-index:70; background:rgba(47,42,33,.62);
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+body.testing.blurred #privacy-veil{display:flex}
+.privacy-card{
+  background:var(--surface); border-radius:var(--r); padding:26px 24px;
+  max-width:420px; width:100%; text-align:center;
+  box-shadow:0 16px 48px rgba(47,42,33,.28);
+}
+.privacy-card h2{margin:0 0 8px}
+.privacy-card p{margin:0;color:var(--ink-soft);font-size:15.5px}
+
+/* Visual Shield: режим фокуса (размытие неактивных пунктов) */
+.focus-scope .q{
+  filter:blur(4.5px); opacity:.72; cursor:pointer;
+  transition:filter .16s ease, opacity .16s ease;
+}
+.focus-scope .q:not(.q-active) .opts{pointer-events:none}
+.focus-scope .q.q-active{filter:none; opacity:1; cursor:default}
+.focus-scope .q.q-active .opts{pointer-events:auto}
+
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:52px;padding:14px 26px;border-radius:var(--r-sm);
+  background:var(--accent);color:#fff;font-weight:650;font-size:17px;
+  border:1px solid var(--accent-dark);width:100%;transition:background .12s}
+.btn:hover:not(:disabled){background:var(--accent-dark)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{background:#c3cdb6;border-color:#b3bda6;cursor:not-allowed}
+.btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);font-weight:600}
+.btn-ghost:hover:not(:disabled){background:var(--surface2)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row .btn{width:auto;flex:1 1 160px}
+
+.rules{list-style:none;margin:0;padding:0}
+.rules li{position:relative;padding:0 0 0 30px;margin:0 0 11px;font-size:16px;line-height:1.5}
+.rules li::before{content:"";position:absolute;left:8px;top:.62em;width:7px;height:7px;
+  border-radius:50%;background:var(--accent)}
+.rules b{font-weight:680}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:640;font-size:15px;margin:0 0 6px}
+.field input{width:100%;min-height:52px;padding:13px 15px;font:inherit;font-size:16px;color:var(--ink);
+  background:var(--surface);border:1.5px solid var(--line-strong);border-radius:var(--r-sm)}
+.field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.notice{background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5;color:var(--ink-soft);margin:0 0 18px}
+.err{color:var(--danger);font-size:14.5px;font-weight:600;margin:10px 0 0}
+
+.topbar{position:sticky;top:0;z-index:20;background:var(--bg2);
+  border-bottom:1px solid var(--line-strong);padding:10px 0}
+.topbar .wrap{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.crumb{font-size:14px;font-weight:660;letter-spacing:.01em}
+.crumb span{color:var(--ink-soft);font-weight:500}
+.clock{font-variant-numeric:tabular-nums;font-size:15px;font-weight:680;
+  padding:5px 11px;border-radius:99px;background:var(--surface);border:1px solid var(--line-strong);white-space:nowrap}
+.clock.low{background:var(--warn-soft);border-color:#e6c48c;color:var(--warn)}
+.bar{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin:9px 0 0}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.flash{background:var(--warn-soft);border:1px solid #e6c48c;color:var(--warn);
+  border-radius:var(--r-sm);padding:11px 14px;font-size:14.5px;font-weight:600;margin:0 0 14px}
+
+.instr{background:var(--accent-soft);border-radius:var(--r-sm);padding:13px 15px;
+  font-size:15.5px;line-height:1.5;margin:0 0 18px;font-weight:520}
+.passage{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:16px 17px;margin:0 0 18px}
+.passage h4{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.passage .byline{font-weight:650;font-size:15.5px;margin:0 0 12px;color:var(--ink-soft)}
+.passage h4 + p{margin-top:10px}
+.passage p{margin:0 0 13px;font-size:16.5px;line-height:1.95}
+.passage p:last-child{margin:0}
+
+.q{border-top:1px solid var(--line);padding:16px 6px 10px;margin:0;border-radius:10px}
+.q.first{border-top:0;padding-top:6px}
+.q-head{display:flex;gap:10px;align-items:baseline;margin:0 0 8px}
+.q-num{flex:0 0 auto;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ink);color:#fff;border-radius:7px;font-size:13.5px;font-weight:700;padding:0 6px}
+.q-text{font-size:16.5px;line-height:1.5;font-weight:520;min-width:0;flex:1 1 auto}
+.sent{line-height:2.25}
+.who{font-weight:720;color:var(--accent-dark)}
+.turn{margin:0 0 10px;font-size:16.5px;line-height:2.25;padding-left:0}
+.prompt{display:block;background:var(--surface2);border-left:3px solid var(--line-strong);
+  padding:8px 13px;border-radius:0 8px 8px 0;font-size:16px;margin:0 0 9px;line-height:1.5}
+.kw-badge{display:inline-block;background:var(--accent-soft);color:var(--accent-dark);
+  border:1px solid var(--line-strong);border-radius:6px;padding:2px 9px;
+  font-size:13.5px;font-weight:750;letter-spacing:.05em;margin:0 0 8px}
+.cue{font-weight:700;color:var(--accent-dark);letter-spacing:.02em;white-space:nowrap}
+
+.opts{display:flex;flex-direction:column;gap:9px;margin:8px 0 6px}
+.opts.row{flex-direction:row;flex-wrap:wrap}
+.opts.row .opt{flex:1 1 30%;justify-content:center;font-weight:650;min-width:84px}
+.opt{display:flex;align-items:flex-start;gap:11px;min-height:48px;padding:12px 14px;
+  background:var(--surface);border:1.5px solid var(--line-strong);border-radius:var(--r-sm);
+  text-align:left;font-size:16px;line-height:1.45;transition:background .12s,border-color .12s}
+.opt:hover{background:var(--surface2)}
+.opt .mark{flex:0 0 auto;width:25px;height:25px;border-radius:50%;border:1.5px solid var(--line-strong);
+  display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+  color:var(--ink-soft);background:var(--surface)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .mark{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.gapunit{display:inline-block;white-space:nowrap;vertical-align:middle;margin:0 2px}
+.inl{display:inline-block;width:9.5em;max-width:100%;min-height:44px;
+  padding:9px 9px;font:inherit;font-size:16px;color:var(--ink);text-align:center;
+  background:var(--surface);border:0;border-bottom:2px solid var(--line-strong);border-radius:4px}
+.inl.w-s{width:6.5em}
+.inl.w-l{width:14.5em}
+.inl.wide{display:block;width:100%;text-align:left;padding:10px 12px;
+  border:1.5px solid var(--line-strong);border-radius:var(--r-sm)}
+.inl:focus{outline:none;border-color:var(--accent);background:var(--accent-soft)}
+.inl.filled{border-color:var(--accent)}
+.gnum{display:inline-block;font-size:12.5px;font-weight:750;color:#fff;background:var(--ink);
+  border-radius:5px;padding:1px 6px;margin:0 3px 0 0;vertical-align:1px}
+.count{display:block;font-size:13.5px;font-weight:660;color:var(--ink-soft);margin:4px 0 0;min-height:1.2em}
+.count.bad{color:var(--danger)}
+.count.ok{color:var(--accent-dark)}
+
+.wordbox{display:flex;flex-wrap:wrap;gap:8px;background:var(--bg2);border:1px solid var(--line-strong);
+  border-radius:var(--r-sm);padding:12px;margin:0 0 18px}
+.chip{display:inline-block;background:var(--surface);border:1px solid var(--line-strong);border-radius:99px;
+  padding:5px 13px;font-size:15.5px;font-weight:600}
+.chip.used{text-decoration:line-through;color:var(--ink-faint);background:var(--surface2);border-style:dashed}
+
+.gap-btn{display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:44px;
+  padding:4px 14px;margin:2px;font:inherit;font-size:15px;font-weight:700;
+  background:var(--surface);border:2px dashed var(--line-strong);border-radius:8px;color:var(--ink-soft);
+  vertical-align:middle;line-height:1.3}
+.gap-btn.set{border-style:solid;border-color:var(--accent);background:var(--accent-soft);
+  color:var(--ink);font-weight:600}
+
+/* Защищённый кастомный аудиоплеер (2 прослушивания, без паузы и перемотки) */
+.player{background:var(--surface2);border:1px solid var(--line-strong);border-radius:var(--r);
+  padding:18px;margin:0 0 20px;text-align:center;box-shadow:var(--shadow)}
+.plays{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.02em;
+  background:var(--surface);border:1px solid var(--line-strong);border-radius:99px;
+  padding:5px 14px;margin:0 0 14px}
+.plays.none{background:var(--danger-soft);border-color:#e0b4b4;color:var(--danger)}
+.plays.playing{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark)}
+.p-btn{max-width:280px;margin:0 auto 12px}
+.p-prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 0 6px}
+.p-prog i{display:block;height:100%;width:0%;background:var(--accent);transition:width .2s linear}
+.p-time{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--ink-soft);font-weight:600}
+.locked{background:var(--danger-soft);border:1px solid #e0b4b4;color:var(--danger);
+  border-radius:var(--r-sm);padding:12px 14px;font-size:15px;font-weight:620;margin:12px 0 0}
+
+.footbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg2);
+  border-top:1px solid var(--line-strong);padding:11px 0 calc(11px + env(safe-area-inset-bottom))}
+.footbar .wrap{display:flex;align-items:center;gap:12px}
+.footbar .btn{flex:1}
+
+.final{text-align:center;padding:36px 20px}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--accent);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:34px;margin:0 0 18px}
+.tick.warn{background:var(--warn)}
+.tick.stop{background:var(--ink-soft)}
+
+.veil{position:fixed;inset:0;z-index:60;background:rgba(47,42,33,.45);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border-radius:var(--r);padding:20px;max-width:460px;width:100%;
+  max-height:86vh;overflow:auto;box-shadow:0 12px 40px rgba(47,42,33,.22)}
+.modal p{font-size:16.5px;line-height:1.5}
+.pick{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.pick .opt{min-height:46px;padding:10px 12px;font-size:15.5px}
+
+@media (min-width:768px){
+  body{font-size:17.5px}
+  .card{padding:26px 28px}
+  .btn-row .btn{flex:0 1 auto;min-width:190px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+@media print{body{display:none !important}}
+</style>
+</head>
+<body>
+
+<div id="wm-layer" aria-hidden="true"></div>
+<div id="privacy-veil" aria-hidden="true">
+  <div class="privacy-card">
+    <h2>Test paused</h2>
+    <p>Return to this window to continue your test.</p>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<!-- Если аудиофайл в репозитории называется listening.mp3, замените ./audio.mp3 на ./listening.mp3 -->
+<audio id="listening-audio" src="./audio.mp3" preload="metadata" style="display:none"></audio>
+
+<iframe name="gfsink" id="gfsink" style="display:none" title="submit sink"></iframe>
+
+<script>
+/* =====================================================================
+   UNIT TEST 3 (B2 Higher · Variant 1) — ZERO-KEY EDITION (GitHub + Google Forms)
+   В этом файле НЕТ ни одного правильного ответа и ни одного хеша.
+   Сырые ответы ученика улетают в вашу 6-польную Google Форму, а проверку
+   и выставление оценки выполняет закрытый скрипт в Google Таблице.
+   ===================================================================== */
+
+/* 1. КОНФИГУРАЦИЯ (ВАША GOOGLE ФОРМА УЖЕ ПОДКЛЮЧЕНА) */
+var CONFIG = {
+  TITLE: "Unit Test 3",
+  TEST_LABEL: "Unit Test 3 (B2 Higher, Variant 1)",
+  SUB: "12 exercises · 90 minutes",
+
+  FORM_ACTION: "https://docs.google.com/forms/d/e/1FAIpQLSce_xPbjoUWwXwzOWleg1eveW46q4d0HA-aKRZmJfQpRcOlWw/formResponse",
+
+  ENTRY: {
+    firstName:  "entry.1040426285", // 1. Name
+    surname:    "entry.1215534741", // 2. surname
+    group:      "entry.2143793727", // 3. group
+    testScore:  "entry.1277072759", // 4. test_score (заполнит скрипт в Google Таблице)
+    testErrors: "entry.819636984",  // 5. test_errors (сюда прилетят сырые ответы, скрипт заменит их на отчёт)
+    integrity:  "entry.667337120"   // 6. integrity score (отчёт античита)
+  },
+
+  MINUTES: 90,
+  AUDIO_PLAYS: 2,
+  AWAY_MAX: 40,
+  AWAY_MIN_MS: 2000,
+
+  // Уникальные ключи localStorage
+  STORE_PROG: "ut_unit3_v1_zk_prog",
+  STORE_DONE: "ut_unit3_v1_zk_done",
+  STORE_ATT:  "ut_unit3_v1_zk_att",
+
+  // Сброс попытки: добавьте ?teacher=reset к адресу страницы
+  RESET_PARAM: "teacher",
+  RESET_VALUE: "reset"
+};
+
+/* 2. ИНТЕРФЕЙС УЧЕНИКА ----------------------------------------------- */
+var T = {
+  first:'First name', last:'Surname', group:'Group',
+  notice:'Your name, group and answers are sent to your teacher for assessment.',
+  rules:[
+    'You have <b>' + CONFIG.MINUTES + ' minutes</b>. The timer starts when you press Start and keeps running if you reload the page.',
+    'The Listening recording can be played <b>twice</b> (no pause or rewind).',
+    'Once you move on to the next exercise, you <b>cannot go back</b>.',
+    '<b>Spelling is marked strictly</b> — check your answers before you continue.',
+    'Your answers are saved automatically. You have <b>one attempt</b>.'
+  ],
+  start:'Start the test',
+  fillAll:'Please fill in all three fields.',
+  timeLeft:function(s){return 'Time left '+s;},
+  fiveLeft:'5 minutes left',
+  next:'Next exercise →',
+  finish:'Finish and submit',
+  noReturn:'You cannot return to this exercise. Continue?',
+  submitQ:'Submit your test now? You cannot change your answers after this.',
+  cancel:'Cancel', cont:'Continue', clear:'Clear this gap',
+  blanks:function(n){return n+' item'+(n===1?' is':'s are')+' still blank.';},
+  tabAway:'You have left the test page. Please stay on this page until you finish.',
+  playsLeft:function(n,of){return 'Plays left: '+n+' of '+of;},
+  playBtn:'Play recording',
+  playing:'Playing…',
+  noPlays:'No plays left. The recording is now locked.',
+  audioHint:'Press Play when you are ready. The recording plays from start to finish without pausing.',
+  audioErr:'The recording could not be loaded. Tell your teacher.',
+  tapGap:'Tap a gap to choose an answer.',
+  choose:function(g){return 'Choose the answer for gap ('+g+')';},
+  wordsOk:function(n){return n+' word'+(n===1?'':'s');},
+  wordsBad:function(n,a,b){return n+' words — write '+a+' to '+b+' words';},
+  sending:'Submitting your work…',
+  doneTitle:'Thank you. Your work has been submitted.',
+  doneSub:'You may now close this page.',
+  timeUp:'Time is up. Your work has been submitted.',
+  failTitle:'We could not send your work.',
+  failSub:'Check your internet connection and press “Try again”. If it still does not work, press “Copy my answers” and send them to your teacher.',
+  copy:'Copy my answers', copied:'Copied', retry:'Try again',
+  alreadyTitle:'You have already taken this test.',
+  loadErr:'Something went wrong loading the test. Please reload the page.'
+};
+
+/* 3. ЗАДАНИЯ ТЕСТА (ТОЛЬКО ВОПРОСЫ — НОЛЬ КЛЮЧЕЙ И НОЛЬ ХЕШЕЙ) ------- */
+var DATA = [
+  {
+    label: "Exercise 1 of 12",
+    title: "Exercise 1",
+    section: "Vocabulary",
+    parts: [{
+      ex: 1, type: "lines", w: "w-l", shuffleItems: true, focus: true,
+      instr: "Complete each sentence by adding a prefix to the word in capitals so that it fits the gap. You may need to change the form of the word.",
+      items: [
+        {n:1, t:"Although she was an {{}} driver, Maya handled the steep mountain road calmly.", cue:"EXPERIENCE"},
+        {n:2, t:"Having waited in the terminal for four hours without any news, even the calmest travellers began to grow {{}}.", cue:"PATIENT"},
+        {n:3, t:"The speed of the new magnetic-levitation train was almost {{}} to passengers used to older services.", cue:"BELIEVE"},
+        {n:4, t:"Only if local councils {{}} with private rail firms will the regional transport system genuinely improve.", cue:"OPERATE"},
+        {n:5, t:"Because the printed timetable contained an {{}} departure time, several commuters arrived at the station too late.", cue:"CORRECT"},
+        {n:6, t:"Given the high cost of fuel, it seems {{}} that airlines will lower ticket prices this summer.", cue:"LIKELY"}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 2 of 12",
+    title: "Exercise 2",
+    section: "Vocabulary",
+    parts: [{
+      ex: 2, type: "defs", shuffleItems: true, focus: true,
+      instr: "Write the correct words and phrases from Unit 3 for the definitions. Use only the vocabulary of Unit 3 — synonyms are not accepted.",
+      items: [
+        {n:1, t:"a student who has already completed a first university degree and is studying for a higher qualification."},
+        {n:2, t:"shaped like half of a circle."},
+        {n:3, t:"a board or notice placed beside a street or motorway to give information, warnings or instructions to drivers."},
+        {n:4, t:"to control a vehicle skilfully, or to deal with a difficult situation effectively."},
+        {n:5, t:"a phrase used to introduce your own personal opinion on a topic."},
+        {n:6, t:"the latest news or official information about delays, cancellations or road conditions affecting a journey."},
+        {n:7, t:"an area or territory that has officially refused to use any form of atomic energy for domestic purposes."}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 3 of 12",
+    title: "Exercise 3",
+    section: "Vocabulary",
+    parts: [{
+      ex: 3, type: "chips", shuffleBox: true,
+      instr: "Complete the dialogue with the words and phrases in the box. There are two extra items which you do not need to use.",
+      gaps: ["a","b","c","d","e","f","g"],
+      box: [
+        {id:"c1", t:"agree up to a point"},
+        {id:"c2", t:"commute"},
+        {id:"c3", t:"furthermore"},
+        {id:"c4", t:"lastly"},
+        {id:"c5", t:"off-peak"},
+        {id:"c6", t:"on the other hand"},
+        {id:"c7", t:"overpopulated"},
+        {id:"c8", t:"to begin with"},
+        {id:"c9", t:"unreliable"}
+      ],
+      turns: [
+        ["Chloe", "So, Liam, do you think our city should ban private cars from the centre completely?"],
+        ["Liam", "Well, I {{a}} — cutting down pollution and noise would definitely make the streets much nicer."],
+        ["Chloe", "Exactly! {{b}}, fewer cars would make the roads far safer for children walking or cycling to school."],
+        ["Liam", "That’s true. {{c}}, we have to think about elderly residents and people living in rural villages who have to {{d}} into town every morning."],
+        ["Chloe", "Good point. So what should the council do first?"],
+        ["Liam", "{{e}}, they should invest heavily in reliable electric buses and trams, and offer cheaper {{f}} tickets. {{g}}, once public transport is genuinely affordable, they can gradually restrict private vehicles."]
+      ]
+    }]
+  },
+  {
+    label: "Exercise 4 of 12",
+    title: "Exercise 4",
+    section: "Grammar",
+    parts: [{
+      ex: 4, type: "lines", w: "w-l", shuffleItems: true, focus: true,
+      instr: "Complete the sentences with the correct form of will or be going to and the verbs in brackets.",
+      items: [
+        {n:1, t:"Look at the enormous queue of vehicles at the toll booth; we {{}} (not / reach) the port before noon."},
+        {n:2, t:"‘Oh no, my suitcase handle has just snapped!’ ‘Don’t worry — I {{}} (carry) it to the platform for you.’"},
+        {n:3, t:"I imagine driverless shuttles {{}} (replace) most short-distance city buses within the next thirty years."},
+        {n:4, t:"Next Thursday {{}} (be) the fiftieth anniversary of the opening of the ferry terminal."},
+        {n:5, t:"Having saved up all year, my cousins have finally decided that they {{}} (travel) across Japan by rail this summer."}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 5 of 12",
+    title: "Exercise 5",
+    section: "Grammar",
+    parts: [{
+      ex: 5, type: "transform", w: "w-l", count: [2, 5], shuffleItems: true, focus: true,
+      instr: "Complete the second sentence so that it has a similar meaning to the first sentence, using the word given. Do not change the word given. Use between two and five words.",
+      items: [
+        {n:1, p:"Maya and her brother have confirmed their train seats to Edinburgh for Friday morning.", kw:"TRAVELLING", t:"Maya and her brother {{}} Edinburgh by train on Friday morning."},
+        {n:2, p:"The ferry will not leave the harbour before the fog clears completely.", kw:"UNTIL", t:"The ferry will not leave the harbour {{}} completely."},
+        {n:3, p:"Engineers expect to finish building the new underground line before 2030.", kw:"FINISHED", t:"By 2030, engineers {{}} building the new underground line."},
+        {n:4, p:"Our flight to Madrid is scheduled to leave at 6:45 tomorrow morning.", kw:"TAKES", t:"Our flight to Madrid {{}} 6:45 tomorrow morning."},
+        {n:5, p:"Leo has decided to buy a folding electric bike next month.", kw:"GOING", t:"Leo {{}} a folding electric bike next month."},
+        {n:6, p:"Our plane to Tokyo is in the air from 10 am to 10 pm tomorrow.", kw:"FLYING", t:"At midday tomorrow, we {{}} Tokyo."}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 6 of 12",
+    title: "Exercise 6",
+    section: "Grammar",
+    parts: [{
+      ex: 6, type: "lines", w: "w-l", shuffleItems: true, focus: true,
+      instr: "Complete the mini-dialogues with the correct future continuous, future perfect simple or future perfect continuous form of the verbs in the box. There are two extra verbs which you do not need to use.",
+      box: ["build","cancel","check","cycle","drive","repair","sail","visit","wait"],
+      items: [
+        {n:1, rows:[["Eva","Isn’t your dad retiring from the bus company this October?"],["Ben","Yes! By the end of the month, he {{}} buses for thirty-five years."]]},
+        {n:2, rows:[["Mia","Should I come to pick up my car from the garage at 2 pm?"],["Sam","Better make it 5 pm. By 2 pm, the mechanics still {{}} the brakes."]]},
+        {n:3, rows:[["Zoe","Can I call you at 9 am tomorrow to discuss our itinerary?"],["Leo","I won’t have any signal at that exact time, we {{}} across the Channel on the ferry."]]},
+        {n:4, rows:[["Ali","You’ve been touring Europe by train all month! How many countries {{a}} you {{b}} by the time you get home on Sunday?"],["Kat","Eight in total!"]]},
+        {n:5, rows:[["Ivy","When does the new high-speed tramway open?"],["Dan","Next spring. By March, engineers {{}} all fourteen stations along the route."]]},
+        {n:6, rows:[["Max","Our flight has just been pushed back by another two hours!"],["Lou","Seriously? By the time we finally take off, how long {{a}} we {{b}} in this departure lounge?"]]},
+        {n:7, rows:[["Ana","{{a}} you still {{b}} along the river path at 6 pm tonight?"],["Tom","Yes, I don’t usually get back home until seven."]]}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 7 of 12",
+    title: "Exercise 7",
+    section: "Grammar",
+    parts: [{
+      ex: 7, type: "lines", w: "w-l", shuffleItems: true, focus: true,
+      instr: "Complete the sentences with the correct future form of the verbs in brackets. Use present simple, present continuous, will, be going to, future continuous, future perfect simple or future perfect continuous.",
+      items: [
+        {n:1, t:"As soon as the express train {{a}} (pull) into the station, I {{b}} (text) you our carriage number."},
+        {n:2, t:"Look at those warning lights flashing on the dashboard — the engine {{}} (overheat) if you don’t stop!"},
+        {n:3, t:"By the time our cargo ship docks in Rotterdam next Tuesday, the crew {{}} (cross) the ocean for nearly three weeks."},
+        {n:4, t:"Everything is booked and paid for: tomorrow afternoon, we {{}} (meet) our tour guide outside the railway museum at two."},
+        {n:5, t:"By the end of this decade, electric buses {{}} (replace) every diesel bus in the city centre."},
+        {n:6, t:"According to the winter schedule, the last ferry to the island {{}} (leave) the harbour at 20:45 sharp."},
+        {n:7, t:"Don’t phone Clara at 8:30 tomorrow morning — at that exact time, she {{}} (take) her practical driving test."}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 8 of 12",
+    title: "Exercise 8",
+    section: "Use of English",
+    parts: [{
+      ex: 8, type: "cloze",
+      instr: "Read the text below and think of the word that best fits each gap. Use only one word in each gap.",
+      gaps: ["a","b","c","d","e","f","g","h"],
+      title: "A car-free city by 2035",
+      byline: "Daniel, 19, Manchester",
+      paras: [
+        "For the past decade, commuters in my home city have complained about endless congestion, but major changes are finally on the way. Next year, the local council {{a}} overhaul the entire public transport system, connecting every tram line, suburban train and cycle path under a single digital timetable. City planners are confident that the project is {{b}} to transform the way residents move around every day.",
+        "At this time next spring, engineers will {{c}} testing silent electric trams along the busiest avenues. Even better, {{d}} soon as the new contactless readers open, passengers can pay a flat ticket price no matter how far they travel. Experts predict that within five years, thousands of daily drivers will {{e}} swapped their petrol cars for clean public transport.",
+        "{{f}} 2035, my dad will have {{g}} commuting into Manchester from the suburbs for thirty years, and he can’t wait to leave his car at home. He says he won’t sell his old saloon {{h}} the new tram line reaches his street, but after that he’ll happily travel by train every morning."
+      ]
+    }]
+  },
+  {
+    label: "Exercises 9–10 of 12",
+    title: "Exercises 9 and 10",
+    section: "Listening",
+    audio: true,
+    parts: [
+      {
+        ex: 9, type: "tfn", focus: true,
+        instr: "Listen to an interview with an urban-planning researcher about future cities. Are the sentences True (T), False (F) or Not Mentioned (NM)?",
+        opts: [{id:"T", t:"T"}, {id:"F", t:"F"}, {id:"NM", t:"NM"}],
+        items: [
+          {n:1, t:"Right now, cutting down the number of cars on the road is seen as an urgent priority."},
+          {n:2, t:"In the future, buses are expected to run more frequently than overhead monorails."},
+          {n:3, t:"As part of her research, the guest has already tried travelling in a self-driving vehicle."},
+          {n:4, t:"It will probably take about a year before the researcher can give a clearer answer about working from home."},
+          {n:5, t:"Computers and robots will eventually remove the need for human programmers altogether."},
+          {n:6, t:"People working in healthcare are likely to earn higher salaries than those in hospitality."},
+          {n:7, t:"Conventional office buildings are predicted to become far less common in the years ahead."}
+        ]
+      },
+      {
+        ex: 10, type: "lines", w: "w-l", count: [1, 3], focus: true,
+        instr: "Listen again and complete the sentences with a word or short phrase. Write one to three words in each gap.",
+        items: [
+          {n:1, t:"How residents move around is described as the key to a {{}}."},
+          {n:2, t:"Instead of travelling by bus, city residents of the future may use {{}}."},
+          {n:3, t:"Hiring a self-driving car via smartphone is compared to the way people currently book {{}}."},
+          {n:4, t:"Robots and computers are expected to take over a lot more {{}} jobs."},
+          {n:5, t:"In the future, there will be far less {{}} between home and the workplace."}
+        ]
+      }
+    ]
+  },
+  {
+    label: "Exercise 11 of 12",
+    title: "Exercise 11",
+    section: "Reading",
+    parts: [{
+      ex: 11, type: "tfn", focus: true,
+      instr: "Read the article about Utrecht. Are the sentences True (T), False (F) or Not Mentioned (NM)?",
+      title: "Utrecht: the city built for two wheels",
+      paras: [
+        "When visitors step out of Utrecht’s central railway station for the first time, they are often struck by what they do not hear. Instead of the constant roar of car engines and horns that dominates most European city centres, the soundtrack is the gentle hum of bicycle tyres and the occasional ring of a bell. Over the past two decades, this historic Dutch city has quietly redesigned its streets around people rather than private vehicles, and today more than half of all daily journeys into the centre are made by bike.",
+        "One of the most visible symbols of this transformation sits directly beneath the station square. Opened in 2019, the Stationsplein bicycle garage is the largest underground bike park in the world, with space for 12,500 bicycles across three bright, modern levels. Cyclists ride straight down wide ramps from the street, follow digital signs that show which aisles still have empty racks, and walk up to the train platforms in less than two minutes. Parking is completely free for the first twenty-four hours, and after that riders pay a small daily fee using their contactless public transport card.",
+        "Creating space for cyclists has also reshaped the city’s waterways. In the 1970s, planners filled in part of Utrecht’s medieval canal ring to build a twelve-lane motorway right through the heart of town. For decades, commuters drove along the noisy concrete road while pedestrians hurried past. Recently, however, the council took the bold decision to tear up the tarmac and restore the original water channel. Where thousands of cars once queued in traffic jams, locals now paddle kayaks in the summer and stroll along tree-lined footpaths.",
+        "Of course, not every resident can or wants to cycle in every season, so Utrecht has invested just as heavily in clean public transport. Electric buses run silently through narrow historic lanes, and a network of green-roofed bus shelters has been installed across the city. Each shelter is topped with hardy plants that collect rainwater, cool the street in hot weather, and provide food for bees and other insects.",
+        "Urban planners from around the world regularly travel to Utrecht to study how these changes were achieved. What surprises many of them is that the city did not simply ban cars overnight; instead, it made walking, cycling and taking the bus faster and more convenient than driving. As one local transport official puts it, ‘When the cleanest option is also the easiest option, people don’t feel forced to change — they actually enjoy it.’"
+      ],
+      opts: [{id:"T", t:"T"}, {id:"F", t:"F"}, {id:"NM", t:"NM"}],
+      items: [
+        {n:1, t:"Visitors arriving at Utrecht’s central station are usually surprised by how loud the traffic is."},
+        {n:2, t:"More than fifty percent of daily trips into Utrecht’s city centre are currently made by bicycle."},
+        {n:3, t:"The Stationsplein bicycle garage took nearly five years to construct."},
+        {n:4, t:"Cyclists do not have to pay anything to leave their bikes in the underground garage for a single day."},
+        {n:5, t:"The twelve-lane motorway built in the 1970s is still used by commuters today."},
+        {n:6, t:"Electric buses in Utrecht are free for residents under the age of eighteen."},
+        {n:7, t:"Foreign urban planners visit Utrecht to learn how the city transformed its transport system."}
+      ]
+    }]
+  },
+  {
+    label: "Exercise 12 of 12",
+    title: "Exercise 12",
+    section: "Reading",
+    parts: [{
+      ex: 12, type: "mcq", passageFrom: 11, focus: true,
+      instr: "Read the text again and choose the best answer (A, B, C or D).",
+      items: [
+        {
+          n:1, t:"Inside the Stationsplein bicycle garage, digital signs help cyclists to …",
+          opts:[
+            {id:"o1", t:"check the departure times of nearby trains."},
+            {id:"o2", t:"find out where free parking spaces are available."},
+            {id:"o3", t:"calculate how much their parking fee will be."},
+            {id:"o4", t:"locate the nearest bicycle repair shop."}
+          ]
+        },
+        {
+          n:2, t:"What happened to the motorway that was built over part of Utrecht’s canal ring?",
+          opts:[
+            {id:"o1", t:"It was widened to reduce traffic jams."},
+            {id:"o2", t:"It was turned into an underground tunnel for buses."},
+            {id:"o3", t:"It was closed to cars at weekends only."},
+            {id:"o4", t:"It was removed and replaced with the original waterway."}
+          ]
+        },
+        {
+          n:3, t:"Which of these is NOT mentioned as a benefit of Utrecht’s green-roofed bus shelters?",
+          opts:[
+            {id:"o1", t:"Generating solar electricity for street lights."},
+            {id:"o2", t:"Helping to keep streets cooler during warm weather."},
+            {id:"o3", t:"Collecting rainwater on top of the shelters."},
+            {id:"o4", t:"Supporting bees and other insects with food."}
+          ]
+        },
+        {
+          n:4, t:"What surprises many visiting urban planners about Utrecht’s approach?",
+          opts:[
+            {id:"o1", t:"The city banned all private cars from the centre immediately."},
+            {id:"o2", t:"The changes cost far less money than expected."},
+            {id:"o3", t:"Green transport was made more practical than driving rather than banning cars overnight."},
+            {id:"o4", t:"Most residents initially protested against the new cycle lanes."}
+          ]
+        },
+        {
+          n:5, t:"According to the local transport official, people are happy to change their travel habits when …",
+          opts:[
+            {id:"o1", t:"petrol prices become too expensive for ordinary families."},
+            {id:"o2", t:"the most environmentally friendly choice is also the most convenient one."},
+            {id:"o3", t:"the council introduces strict fines for drivers."},
+            {id:"o4", t:"they are rewarded with free public transport cards."}
+          ]
+        }
+      ]
+    }]
+  }
+];
+
+/* 4. СОСТОЯНИЕ И localStorage ---------------------------------------- */
+var S = {
+  student:{first:'',last:'',group:''},
+  attempt:1,
+  startedAt:null, idx:0, screenEnteredAt:null,
+  ans:{}, orders:{}, screenMs:{},
+  plays:0, away:[],
+  pasteN:0, copyN:0, burstN:0, splitN:0, devN:0, keyN:0, printN:0, reloads:0,
+  finished:null
+};
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function save(){ lsSet(CONFIG.STORE_PROG, S); }
+
+(function teacherReset(){
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get(CONFIG.RESET_PARAM) === CONFIG.RESET_VALUE){
+      lsDel(CONFIG.STORE_PROG); lsDel(CONFIG.STORE_DONE);
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch(e){}
+})();
+
+/* 5. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------------------------------------- */
+function esc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function el(id){ return document.getElementById(id); }
+function app(html){ el('app').innerHTML = html; }
+function letter(i){ return String.fromCharCode(65+i); }
+function each(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+function testOn(){ return !!(S.startedAt && !S.finished); }
+function wordCount(s){ s = String(s||'').trim(); return s ? s.split(/\s+/).length : 0; }
+function partByEx(ex){
+  for (var i=0;i<DATA.length;i++) for (var j=0;j<DATA[i].parts.length;j++)
+    if (DATA[i].parts[j].ex === ex) return DATA[i].parts[j];
+  return null;
+}
+function byId(list, id){ for (var i=0;i<list.length;i++) if (list[i].id === id) return list[i]; return null; }
+
+function shuffleOrder(key, ids){
+  if (S.orders[key]) return S.orders[key];
+  var copy = ids.slice();
+  for (var i=copy.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+  }
+  S.orders[key] = copy;
+  save();
+  return copy;
+}
+function orderedItems(p){
+  if (!p.shuffleItems) return p.items;
+  var ord = shuffleOrder('it_'+p.ex, p.items.map(function(x){ return x.n; }));
+  return ord.map(function(n){
+    for (var i=0;i<p.items.length;i++) if (p.items[i].n === n) return p.items[i];
+    return null;
+  }).filter(Boolean);
+}
+function orderedBox(p){
+  if (!p.shuffleBox) return p.box;
+  var ord = shuffleOrder('box_'+p.ex, p.box.map(function(x){ return x.id; }));
+  return ord.map(function(id){ return byId(p.box, id); }).filter(Boolean);
+}
+function partItems(p){
+  if (p.type === 'lines' || p.type === 'transform') return p.items.map(function(it){
+    var src = it.rows ? it.rows.map(function(r){ return r[1]; }).join(' ') : it.t, sf = [];
+    src.replace(/\{\{([a-z]?)\}\}/g, function(m, s){ sf.push(s); });
+    return {id:p.ex+'.'+it.n, fields:sf.map(function(s){ return p.ex+'.'+it.n+s; })};
+  });
+  if (p.gaps) return p.gaps.map(function(g){ return {id:p.ex+'.'+g, fields:[p.ex+'.'+g]}; });
+  return p.items.map(function(it){ return {id:p.ex+'.'+it.n, fields:[p.ex+'.'+it.n]}; });
+}
+
+/* 6. VISUAL SHIELD: ПЕРСОНАЛЬНЫЙ ВОДЯНОЙ ЗНАК ------------------------ */
+function applyWatermark(){
+  var layer = el('wm-layer');
+  if (!layer || !S.student || !S.student.last) return;
+  var txt = (S.student.last + ' ' + S.student.first + ' · ' + S.student.group + ' · #' + (S.attempt||1)).trim();
+  var safe = txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220">' +
+    '<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">' +
+    '<path d="M 40 0 L 0 40" stroke="#2f2a21" stroke-opacity="0.035" stroke-width="1"/></pattern></defs>' +
+    '<rect width="100%" height="100%" fill="url(#g)"/>' +
+    '<text x="160" y="115" text-anchor="middle" transform="rotate(-24 160 115)" ' +
+    'font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#2f2a21" fill-opacity="0.07">' +
+    safe + '</text></svg>';
+  layer.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+}
+
+/* 7. СТАРТОВЫЙ ЭКРАН -------------------------------------------------- */
+function screenStart(){
+  document.body.classList.remove('testing','blurred');
+  var rules = T.rules.map(function(r){ return '<li>'+r+'</li>'; }).join('');
+  app(
+  '<div class="wrap" style="padding-top:34px">'+
+    '<h1>'+esc(CONFIG.TITLE)+'</h1>'+
+    '<p class="muted" style="margin-bottom:22px">'+esc(CONFIG.SUB)+'</p>'+
+    '<div class="card"><ul class="rules">'+rules+'</ul></div>'+
+    '<div class="card">'+
+      '<div class="field"><label for="f-first">'+esc(T.first)+'</label>'+
+        '<input id="f-first" type="text" autocomplete="off" spellcheck="false" maxlength="40"></div>'+
+      '<div class="field"><label for="f-last">'+esc(T.last)+'</label>'+
+        '<input id="f-last" type="text" autocomplete="off" spellcheck="false" maxlength="40"></div>'+
+      '<div class="field"><label for="f-group">'+esc(T.group)+'</label>'+
+        '<input id="f-group" type="text" autocomplete="off" spellcheck="false" maxlength="20"></div>'+
+      '<div class="notice">'+esc(T.notice)+'</div>'+
+      '<button class="btn" id="go">'+esc(T.start)+'</button>'+
+      '<p class="err hidden" id="start-err">'+esc(T.fillAll)+'</p>'+
+    '</div>'+
+  '</div>');
+  el('go').onclick = function(){
+    var f = el('f-first').value.trim(), l = el('f-last').value.trim(), g = el('f-group').value.trim();
+    if (!f || !l || !g){ el('start-err').classList.remove('hidden'); return; }
+    var att = (lsGet(CONFIG.STORE_ATT) || 0) + 1;
+    lsSet(CONFIG.STORE_ATT, att);
+    S.student = {first:f, last:l, group:g};
+    S.attempt = att;
+    S.startedAt = Date.now();
+    S.screenEnteredAt = Date.now();
+    S.idx = 0;
+    save();
+    applyWatermark();
+    startTimer();
+    renderScreen();
+  };
+}
+
+/* 8. ТАЙМЕР И УЧЁТ ВРЕМЕНИ ПО ЗАДАНИЯМ ------------------------------- */
+var timerId = null, warned5 = false;
+function msLeft(){ return S.startedAt ? (CONFIG.MINUTES*60000 - (Date.now() - S.startedAt)) : CONFIG.MINUTES*60000; }
+function hhmmss(ms){
+  if (ms < 0) ms = 0;
+  var s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor((s%3600)/60), x = s%60;
+  var p = function(v){ return (v<10?'0':'')+v; };
+  return (h>0 ? h+':'+p(m) : m) + ':' + p(x);
+}
+function recordScreenTime(){
+  if (!S.screenEnteredAt) return;
+  var dt = Math.max(0, Date.now() - S.screenEnteredAt);
+  var key = String(S.idx);
+  S.screenMs[key] = (S.screenMs[key] || 0) + dt;
+  S.screenEnteredAt = Date.now();
+}
+function startTimer(){
+  if (timerId) clearInterval(timerId);
+  tickTimer();
+  timerId = setInterval(tickTimer, 1000);
+}
+function tickTimer(){
+  if (!testOn()) return;
+  var left = msLeft(), c = el('clock');
+  if (c){
+    c.textContent = T.timeLeft(hhmmss(left));
+    if (left <= 5*60000) c.classList.add('low');
+  }
+  if (left <= 5*60000 && !warned5){ warned5 = true; flash(T.fiveLeft); }
+  if (left <= 0){ clearInterval(timerId); timerId = null; submitAll(true); }
+}
+var flashMsg = '';
+function flash(msg){
+  flashMsg = msg;
+  var f = el('flash');
+  if (!f) return;
+  f.textContent = msg;
+  f.classList.remove('hidden');
+}
+
+/* 9. АНТИЧИТ WEB v2.2 (С ФИКСОМ iPAD И ШТОРКОЙ) ---------------------- */
+var PRIMARY_TOUCH = !!(window.matchMedia &&
+  window.matchMedia('(pointer: coarse)').matches &&
+  !window.matchMedia('(pointer: fine)').matches);
+
+var awayOpen = false, unloading = false;
+function setPrivacyVeil(on){
+  if (!testOn()) { document.body.classList.remove('blurred'); return; }
+  document.body.classList.toggle('blurred', !!on);
+}
+function leave(){
+  if (!testOn() || unloading) return;
+  setPrivacyVeil(true);
+  if (awayOpen) return;
+  awayOpen = true;
+  S.away.push({t:Date.now(), d:null});
+  save();
+}
+function comeBack(){
+  setPrivacyVeil(false);
+  if (!awayOpen) return;
+  awayOpen = false;
+  var e = S.away[S.away.length-1];
+  if (!e || e.d !== null) return;
+  e.d = Date.now() - e.t;
+  if (e.d < CONFIG.AWAY_MIN_MS){ S.away.pop(); save(); return; }
+  save();
+  if (testOn()) flash(T.tabAway);
+}
+
+document.addEventListener('visibilitychange', function(){ document.hidden ? leave() : comeBack(); });
+if (!PRIMARY_TOUCH){
+  window.addEventListener('blur', leave);
+  window.addEventListener('focus', function(){ if (!document.hidden) comeBack(); });
+}
+window.addEventListener('pageshow', function(){ unloading = false; });
+window.addEventListener('pagehide', function(){
+  unloading = true;
+  if (!awayOpen) return;
+  var e = S.away[S.away.length-1];
+  if (e && e.d === null && Date.now() - e.t < 700){ S.away.pop(); awayOpen = false; save(); }
+});
+
+/* Деление экрана / сужение окна с фиксом клавиатуры iPad */
+var lastInnerW = window.innerWidth, lastSplitAt = 0;
+function isPhysLandscape(){
+  if (screen.orientation && screen.orientation.type) return screen.orientation.type.indexOf('landscape') === 0;
+  if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+  return screen.width > screen.height;
+}
+function checkSplit(){
+  if (!testOn()) return;
+  var w = window.innerWidth;
+  if (Math.abs(w - lastInnerW) < 20) return;
+  lastInnerW = w;
+  var physW = isPhysLandscape() ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  if (physW >= 600 && w < physW * 0.72){
+    var now = Date.now();
+    if (now - lastSplitAt > 10000){
+      lastSplitAt = now; S.splitN++; save();
+    }
+  }
+}
+window.addEventListener('resize', checkSplit);
+window.addEventListener('orientationchange', function(){ setTimeout(function(){ lastInnerW = window.innerWidth; }, 350); });
+
+/* Блокировка копирования, вставки, печати и горячих клавиш */
+var lastBump = {paste:0, copy:0, key:0, print:0, dev:0, burst:0};
+function bump(kind){
+  var now = Date.now();
+  if (now - lastBump[kind] < 800) return;
+  lastBump[kind] = now;
+  if (kind === 'paste') S.pasteN++;
+  else if (kind === 'copy') S.copyN++;
+  else if (kind === 'key') S.keyN++;
+  else if (kind === 'print') S.printN++;
+  else if (kind === 'dev') S.devN++;
+  else if (kind === 'burst') S.burstN++;
+  save();
+}
+['paste','drop'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ if (!testOn()) return; e.preventDefault(); bump('paste'); }, true);
+});
+document.addEventListener('beforeinput', function(e){
+  if (!testOn()) return;
+  var t = e.inputType;
+  if (t === 'insertFromPaste' || t === 'insertFromDrop' || t === 'insertFromYank' || t === 'insertFromPasteAsQuotation'){
+    e.preventDefault(); bump('paste');
+  }
+}, true);
+['copy','cut','dragstart'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ if (!testOn()) return; e.preventDefault(); bump('copy'); }, true);
+});
+document.addEventListener('dragover', function(e){ if (testOn()) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', function(e){ if (testOn()) e.preventDefault(); }, true);
+
+window.addEventListener('beforeprint', function(){ if (testOn()) bump('print'); });
+document.addEventListener('keydown', function(e){
+  if (!testOn()) return;
+  var k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'F12' || (mod && e.shiftKey && (k==='i'||k==='j'||k==='c')) || (mod && (k==='u'||k==='s'))){
+    e.preventDefault(); bump('key');
+  }
+  if (mod && k === 'p'){ e.preventDefault(); bump('print'); }
+}, true);
+
+/* Детектор DevTools на ПК */
+if (!PRIMARY_TOUCH){
+  setInterval(function(){
+    if (!testOn()) return;
+    if ((window.outerWidth - window.innerWidth > 170) || (window.outerHeight - window.innerHeight > 170)){
+      bump('dev');
+    }
+  }, 2500);
+}
+
+/* 10. ОТРИСОВКА ЭКРАНОВ ---------------------------------------------- */
+function input(key, cls, label){
+  var v = S.ans[key] || '';
+  return '<input class="inl '+(cls||'')+(v?' filled':'')+'" type="text" data-key="'+key+'" '+
+    'value="'+esc(v)+'" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" '+
+    'data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" '+
+    'aria-label="'+esc(label)+'">';
+}
+function fillFields(text, base, cls){
+  return esc(text).replace(/\{\{([a-z]?)\}\}/g, function(m, s){
+    return '<span class="gapunit">'+input(base+s, cls, 'Item '+base)+'</span>';
+  });
+}
+function optButtons(key, opts, row){
+  var cur = S.ans[key];
+  return '<div class="opts'+(row?' row':'')+'" data-key="'+key+'">'+opts.map(function(o,i){
+    return '<button class="opt" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(cur===o.id?'true':'false')+'">'+
+      (row ? '' : '<span class="mark">'+letter(i)+'</span>')+'<span>'+esc(o.t)+'</span></button>';
+  }).join('')+'</div>';
+}
+function qWrap(i, displayNum, inner, extra){
+  return '<div class="q'+(i===0?' first q-active':'')+'" data-q="'+i+'"><div class="q-head">'+
+    '<span class="q-num">'+esc(displayNum)+'</span>'+
+    '<span class="q-text">'+inner+'</span></div>'+(extra||'')+'</div>';
+}
+function boxHTML(words, used){
+  return '<div class="wordbox">'+words.map(function(w){
+    var t = typeof w === 'string' ? w : w.t, u = used && typeof w !== 'string' && used.indexOf(w.id) >= 0;
+    return '<span class="chip'+(u?' used':'')+'">'+esc(t)+'</span>';
+  }).join('')+'</div>';
+}
+function usedIds(p){
+  return p.gaps.map(function(g){ return S.ans[p.ex+'.'+g]; }).filter(Boolean);
+}
+function fillGaps(text, p, list){
+  return esc(text).replace(/\{\{([a-z])\}\}/g, function(m, g){
+    var key = p.ex+'.'+g, o = S.ans[key] ? byId(list, S.ans[key]) : null;
+    return '<button class="gap-btn'+(o?' set':'')+'" type="button" data-gap="'+key+'" data-ex="'+p.ex+'">'+
+      (o ? '<b>('+g+')</b>&nbsp;'+esc(o.t) : '('+g+')')+'</button>';
+  });
+}
+function passageHTML(p){
+  var ps = p.paras.map(function(t){ return '<p>'+esc(t)+'</p>'; }).join('');
+  return '<div class="passage"><h4>'+esc(p.title)+'</h4>'+(p.byline?'<p class="byline">'+esc(p.byline)+'</p>':'')+ps+'</div>';
+}
+
+function partHTML(p, multi){
+  var h = (multi ? '<h3>Exercise '+p.ex+'</h3>' : '') + '<div class="instr">'+esc(p.instr)+'</div>';
+  var scopeStart = (p.focus && p.items && p.items.length > 1) ? '<div class="focus-scope">' : '<div>';
+
+  if (p.type === 'lines'){
+    if (p.box) h += boxHTML(p.box);
+    h += scopeStart + orderedItems(p).map(function(it, i){
+      var base = p.ex+'.'+it.n, inner;
+      if (it.rows) inner = it.rows.map(function(r){
+        return '<span class="who">'+esc(r[0])+':</span> '+fillFields(r[1], base, p.w);
+      }).join('<br>');
+      else inner = fillFields(it.t, base, p.w) + (it.cue ? ' <span class="cue">('+esc(it.cue)+')</span>' : '');
+      if (p.count) inner += '<span class="count" data-count="'+base+'"></span>';
+      return qWrap(i, i+1, '<span class="sent">'+inner+'</span>');
+    }).join('') + '</div>';
+  }
+  else if (p.type === 'defs'){
+    h += scopeStart + orderedItems(p).map(function(it, i){
+      var key = p.ex+'.'+it.n;
+      return qWrap(i, i+1, esc(it.t) + '<span style="display:block;margin-top:8px">'+input(key, 'wide', 'Item '+key)+'</span>');
+    }).join('') + '</div>';
+  }
+  else if (p.type === 'transform'){
+    h += scopeStart + orderedItems(p).map(function(it, i){
+      var base = p.ex+'.'+it.n;
+      var inner = '<span class="prompt">'+esc(it.p)+'</span>'+
+        '<span class="kw-badge">'+esc(it.kw)+'</span><br>'+
+        '<span class="sent">'+fillFields(it.t, base, p.w)+'</span>'+
+        (p.count ? '<span class="count" data-count="'+base+'"></span>' : '');
+      return qWrap(i, i+1, inner);
+    }).join('') + '</div>';
+  }
+  else if (p.type === 'chips'){
+    var bx = orderedBox(p);
+    h += boxHTML(bx, usedIds(p));
+    h += '<p class="tiny" style="margin:-8px 0 14px">'+esc(T.tapGap)+'</p>';
+    h += '<div class="passage">'+p.turns.map(function(r){
+      return '<p class="turn"><span class="who">'+esc(r[0])+':</span> '+fillGaps(r[1], p, bx)+'</p>';
+    }).join('')+'</div>';
+  }
+  else if (p.type === 'cloze'){
+    h += '<div class="passage"><h4>'+esc(p.title)+'</h4><p class="byline">'+esc(p.byline)+'</p>'+
+      p.paras.map(function(t){
+        return '<p class="sent">'+esc(t).replace(/\{\{([a-z])\}\}/g, function(m, g){
+          return '<span class="gapunit"><span class="gnum">'+g+'</span>'+input(p.ex+'.'+g, 'w-s', 'Gap '+g)+'</span>';
+        })+'</p>';
+      }).join('')+'</div>';
+  }
+  else if (p.type === 'tfn'){
+    if (p.paras) h += passageHTML(p);
+    h += scopeStart + p.items.map(function(it, i){
+      return qWrap(i, it.n, esc(it.t), optButtons(p.ex+'.'+it.n, p.opts, true));
+    }).join('') + '</div>';
+  }
+  else if (p.type === 'mcq'){
+    if (p.passageFrom) h += passageHTML(partByEx(p.passageFrom));
+    h += scopeStart + p.items.map(function(it, i){
+      var key = p.ex+'.'+it.n, ord = shuffleOrder('opt_'+key, it.opts.map(function(o){ return o.id; }));
+      var opts = ord.map(function(id){ return byId(it.opts, id); });
+      return qWrap(i, it.n, esc(it.t), optButtons(key, opts, false));
+    }).join('') + '</div>';
+  }
+  return h;
+}
+
+function playerHTML(){
+  var left = CONFIG.AUDIO_PLAYS - S.plays, none = left <= 0;
+  return '<div class="player">'+
+    '<div class="plays'+(none?' none':'')+'" id="plays">'+
+      esc(none ? T.noPlays : T.playsLeft(left, CONFIG.AUDIO_PLAYS))+'</div>'+
+    '<div><button class="btn p-btn" type="button" id="p-play"'+(none?' disabled':'')+'>'+
+      esc(T.playBtn)+'</button></div>'+
+    '<div class="p-prog"><i id="p-bar"></i></div>'+
+    '<div class="p-time" id="p-time">0:00 / 0:00</div>'+
+    '<p class="tiny" style="margin:10px 0 0">'+esc(T.audioHint)+'</p>'+
+    '<div class="locked hidden" id="aerr">'+esc(T.audioErr)+'</div>'+
+  '</div>';
+}
+
+function renderScreen(keepScroll){
+  document.body.classList.add('testing');
+  var sc = DATA[S.idx], last = (S.idx === DATA.length-1), y = window.scrollY;
+  var multi = sc.parts.length > 1;
+  var body = (sc.audio ? playerHTML() : '') + sc.parts.map(function(p){ return partHTML(p, multi); }).join('');
+  app(
+  '<div class="topbar"><div class="wrap">'+
+    '<div class="crumb">'+esc(sc.label)+' <span>· '+esc(sc.section)+'</span></div>'+
+    '<div class="clock" id="clock">'+esc(T.timeLeft(hhmmss(msLeft())))+'</div>'+
+  '</div><div class="wrap"><div class="bar"><i style="width:'+
+    Math.round(S.idx/DATA.length*100)+'%"></i></div></div></div>'+
+  '<div class="wrap" style="padding-top:20px">'+
+    '<div class="flash'+(flashMsg && keepScroll ? '' : ' hidden')+'" id="flash">'+esc(flashMsg)+'</div>'+
+    '<h2>'+esc(sc.title)+'</h2>'+
+    '<p class="muted" style="margin-bottom:14px">'+esc(sc.section)+'</p>'+
+    body +
+  '</div>'+
+  '<div class="footbar"><div class="wrap">'+
+    '<button class="btn" id="nav">'+esc(last ? T.finish : T.next)+'</button>'+
+  '</div></div>');
+  if (!keepScroll) flashMsg = '';
+  wire(sc);
+  el('nav').onclick = function(){ goNext(last); };
+  tickTimer();
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+/* 11. ОБРАБОТЧИКИ ВВОДА, ФОКУСА И АУДИОПЛЕЕРА ------------------------ */
+function paintCount(inp, range){
+  var c = document.querySelector('[data-count="'+inp.getAttribute('data-key')+'"]');
+  if (!c) return;
+  var n = wordCount(inp.value), ok = n >= range[0] && n <= range[1];
+  c.className = 'count' + (n===0 ? '' : (ok ? ' ok' : ' bad'));
+  c.textContent = n===0 ? '' : (ok ? T.wordsOk(n) : T.wordsBad(n, range[0], range[1]));
+}
+function wire(sc){
+  /* Режим фокуса: клик или перевод курсора снимает размытие с нужного пункта */
+  each('.focus-scope', function(scope){
+    var activate = function(q){
+      if (!q || q.classList.contains('q-active')) return;
+      Array.prototype.forEach.call(scope.querySelectorAll('.q.q-active'), function(x){ x.classList.remove('q-active'); });
+      q.classList.add('q-active');
+    };
+    scope.addEventListener('click', function(e){
+      var q = e.target.closest ? e.target.closest('.q') : null;
+      if (q && !q.classList.contains('q-active')){
+        activate(q);
+        if (e.target && e.target.tagName !== 'INPUT'){
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    }, true);
+    scope.addEventListener('focusin', function(e){
+      var q = e.target.closest ? e.target.closest('.q') : null;
+      if (q) activate(q);
+    });
+  });
+
+  each('.opts[data-key] .opt', function(b){
+    b.onclick = function(){
+      var box = b.parentNode, key = box.getAttribute('data-key');
+      Array.prototype.forEach.call(box.querySelectorAll('.opt'), function(x){ x.setAttribute('aria-pressed','false'); });
+      b.setAttribute('aria-pressed','true');
+      S.ans[key] = b.getAttribute('data-id');
+      save();
+    };
+  });
+
+  each('.inl[data-key]', function(inp){
+    var key = inp.getAttribute('data-key'), p = partByEx(parseInt(key, 10));
+    var prevLen = (inp.value || '').length;
+    if (p && p.count) paintCount(inp, p.count);
+    inp.oninput = function(){
+      var v = inp.value;
+      if (!PRIMARY_TOUCH && (v.length - prevLen) >= 8) bump('burst');
+      prevLen = v.length;
+      S.ans[key] = v;
+      inp.classList.toggle('filled', !!v.trim());
+      if (p && p.count) paintCount(inp, p.count);
+      save();
+    };
+  });
+
+  each('.gap-btn[data-gap]', function(g){
+    g.onclick = function(){ picker(g.getAttribute('data-gap'), partByEx(parseInt(g.getAttribute('data-ex'), 10))); };
+  });
+
+  if (sc.audio) wireAudio();
+}
+
+function picker(key, p){
+  var list = orderedBox(p), used = usedIds(p), cur = S.ans[key];
+  var g = key.split('.')[1];
+  var v = document.createElement('div');
+  v.className = 'veil';
+  v.innerHTML = '<div class="modal"><p><b>'+esc(T.choose(g))+'</b></p><div class="pick">'+
+    list.filter(function(o){ return o.id === cur || used.indexOf(o.id) < 0; }).map(function(o){
+      return '<button class="opt" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(o.id===cur?'true':'false')+'">'+
+        '<span>'+esc(o.t)+'</span></button>';
+    }).join('')+'</div><div class="btn-row">'+
+    (cur ? '<button class="btn btn-ghost" id="pk-clear">'+esc(T.clear)+'</button>' : '')+
+    '<button class="btn btn-ghost" id="pk-no">'+esc(T.cancel)+'</button></div></div>';
+  document.body.appendChild(v);
+  var close = function(){ v.remove(); };
+  el('pk-no').onclick = close;
+  if (cur) el('pk-clear').onclick = function(){ delete S.ans[key]; save(); close(); renderScreen(true); };
+  Array.prototype.forEach.call(v.querySelectorAll('.pick .opt'), function(b){
+    b.onclick = function(){ S.ans[key] = b.getAttribute('data-id'); save(); close(); renderScreen(true); };
+  });
+}
+
+/* Защищённый аудиоплеер: 2 прослушивания, без паузы и перемотки */
+var audioPlaying = false, audioLastT = 0;
+function mmss(sec){
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  var s = Math.floor(sec), m = Math.floor(s/60), x = s%60;
+  return m + ':' + (x<10?'0':'') + x;
+}
+function wireAudio(){
+  var a = el('listening-audio'), btn = el('p-play'), bar = el('p-bar'), tm = el('p-time'), badge = el('plays');
+  if (!a || !btn) return;
+  function sync(){
+    var left = CONFIG.AUDIO_PLAYS - S.plays;
+    if (audioPlaying){
+      btn.disabled = true; btn.textContent = T.playing;
+      badge.className = 'plays playing'; badge.textContent = T.playing + '  ' + T.playsLeft(left, CONFIG.AUDIO_PLAYS);
+    } else if (left <= 0){
+      btn.disabled = true; btn.textContent = T.playBtn;
+      badge.className = 'plays none'; badge.textContent = T.noPlays;
+    } else {
+      btn.disabled = false; btn.textContent = T.playBtn;
+      badge.className = 'plays'; badge.textContent = T.playsLeft(left, CONFIG.AUDIO_PLAYS);
+    }
+  }
+  function broken(){ var x = el('aerr'); if (x) x.classList.remove('hidden'); }
+  a.onerror = broken;
+  if (a.error) broken();
+
+  a.ontimeupdate = function(){
+    if (audioPlaying) audioLastT = a.currentTime;
+    var d = a.duration || 0;
+    if (bar) bar.style.width = (d > 0 ? Math.min(100, (a.currentTime/d)*100) : 0) + '%';
+    if (tm) tm.textContent = mmss(a.currentTime) + ' / ' + mmss(d);
+  };
+  a.onloadedmetadata = function(){ if (tm) tm.textContent = '0:00 / ' + mmss(a.duration); };
+  a.onseeking = function(){ if (audioPlaying && Math.abs(a.currentTime - audioLastT) > 1.2) a.currentTime = audioLastT; };
+  a.onpause = function(){ if (audioPlaying && !a.ended && testOn()) { try { a.play(); } catch(e){} } };
+  a.onended = function(){
+    audioPlaying = false; audioLastT = 0;
+    S.plays++; save(); sync();
+  };
+  btn.onclick = function(){
+    if (audioPlaying || S.plays >= CONFIG.AUDIO_PLAYS) return;
+    audioLastT = 0;
+    try { a.currentTime = 0; } catch(e){}
+    audioPlaying = true; sync();
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function(){ audioPlaying = false; broken(); sync(); });
+  };
+  sync();
+}
+function stopAudio(){
+  audioPlaying = false;
+  var a = el('listening-audio');
+  if (a){ a.onpause = null; a.onended = null; a.ontimeupdate = null; a.onseeking = null; try { a.pause(); a.currentTime = 0; } catch(e){} }
+}
+
+/* 12. НАВИГАЦИЯ (ТОЛЬКО ВПЕРЁД) -------------------------------------- */
+function isBlank(item){
+  for (var i=0;i<item.fields.length;i++){
+    var v = S.ans[item.fields[i]];
+    if (v === undefined || String(v).trim() === '') return true;
+  }
+  return false;
+}
+function blanksOn(sc){
+  var n = 0;
+  sc.parts.forEach(function(p){ partItems(p).forEach(function(it){ if (isBlank(it)) n++; }); });
+  return n;
+}
+function modal(text, onYes){
+  var v = document.createElement('div');
+  v.className = 'veil';
+  v.innerHTML = '<div class="modal"><p>'+esc(text)+'</p><div class="btn-row">'+
+    '<button class="btn btn-ghost" id="m-no">'+esc(T.cancel)+'</button>'+
+    '<button class="btn" id="m-yes">'+esc(T.cont)+'</button></div></div>';
+  document.body.appendChild(v);
+  el('m-no').onclick = function(){ v.remove(); };
+  el('m-yes').onclick = function(){ v.remove(); onYes(); };
+}
+function goNext(last){
+  var b = blanksOn(DATA[S.idx]);
+  var msg = (b > 0 ? T.blanks(b)+' ' : '') + (last ? T.submitQ : T.noReturn);
+  modal(msg, function(){
+    recordScreenTime();
+    stopAudio();
+    if (last){ submitAll(false); return; }
+    S.idx++; S.screenEnteredAt = Date.now(); save(); renderScreen();
+  });
+}
+
+/* 13. СБОР СЫРЫХ ОТВЕТОВ И ПОНЯТНОГО АНТИЧИТ-ОТЧЁТА ------------------ */
+function p2(v){ return (v<10?'0':'')+v; }
+function hm(ms){ var d = new Date(ms); return p2(d.getHours())+':'+p2(d.getMinutes()); }
+function dmy(ms){ var d = new Date(ms); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear(); }
+function dur(ms){
+  var s = Math.round(ms/1000);
+  if (s < 60) return s+' с';
+  return Math.floor(s/60)+' мин '+p2(s%60)+' с';
+}
+function deviceLabel(){
+  var ua = navigator.userAgent || '';
+  var kind = PRIMARY_TOUCH ? (/iPad|Tablet/i.test(ua) || Math.min(screen.width, screen.height) >= 600 ? 'планшет' : 'телефон') : 'компьютер';
+  var os = /iPad|iPhone|iPod/.test(ua) ? 'iOS/iPadOS' : /Android/.test(ua) ? 'Android' :
+           /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'другая ОС';
+  var br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? 'Яндекс Браузер' :
+           /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
+  return kind + ', ' + os + ', ' + br;
+}
+
+function collectRawAnswers(){
+  var raw = {};
+  DATA.forEach(function(sc){
+    sc.parts.forEach(function(p){
+      partItems(p).forEach(function(item){
+        item.fields.forEach(function(f){
+          var v = S.ans[f];
+          if (v !== undefined && String(v).trim() !== '') raw[f] = String(v).trim();
+        });
+      });
+    });
+  });
+  return JSON.stringify({ zkv: 1, test: CONFIG.TEST_LABEL, ans: raw });
+}
+
+function buildIntegrityReport(){
+  var flags = [];
+  var a = S.away || [];
+  if (a.length){
+    var shown = a.slice(0, CONFIG.AWAY_MAX).map(function(e){
+      return hm(e.t)+' ('+(e.d === null ? 'не вернулся' : 'на '+dur(e.d))+')';
+    }).join(', ');
+    if (a.length > CONFIG.AWAY_MAX) shown += ' … и ещё '+(a.length - CONFIG.AWAY_MAX);
+    flags.push('• Уходил со вкладки теста: '+a.length+' раз(а) — '+shown);
+  }
+  if (S.splitN) flags.push('• Делил экран или сильно сужал окно браузера: '+S.splitN+' раз(а)');
+  if (S.pasteN) flags.push('• Пытался вставить текст: '+S.pasteN+' раз(а)');
+  if (S.copyN)  flags.push('• Пытался скопировать текст: '+S.copyN+' раз(а)');
+  if (S.burstN) flags.push('• Мгновенный ввод длинных фрагментов текста: '+S.burstN+' раз(а)');
+  if (S.devN)   flags.push('• Открывал инструменты разработчика: '+S.devN+' раз(а)');
+  if (S.keyN)   flags.push('• Нажимал служебные клавиши просмотра кода или сохранения: '+S.keyN+' раз(а)');
+  if (S.printN) flags.push('• Пытался распечатать страницу или сохранить в PDF: '+S.printN+' раз(а)');
+  if (S.reloads >= 2) flags.push('• Перезагружал страницу во время теста: '+S.reloads+' раз(а)');
+
+  var verdict = flags.length === 0 ? 'Чисто (подозрительной активности не замечено)' :
+                flags.length <= 2  ? 'Есть мелкие замечания ('+flags.length+')' :
+                                     'Высокий риск списывания ('+flags.length+' видов замечаний)';
+
+  var lines = ['ИТОГ: ' + verdict];
+  if (flags.length){
+    lines.push('', 'ЧТО ПОДОЗРИТЕЛЬНОГО ДЕЛАЛ УЧЕНИК:');
+    lines.push.apply(lines, flags);
+  }
+  if (S.reloads === 1){
+    lines.push('', 'Примечание: страница перезагружалась 1 раз (в пределах нормы).');
+  }
+
+  var end = S.finished.at, mins = Math.max(0, Math.round((end - S.startedAt)/60000));
+  var sameDay = dmy(end) === dmy(S.startedAt);
+  lines.push('', 'Время: начало '+dmy(S.startedAt)+', '+hm(S.startedAt)+' · сдано '+
+    (sameDay ? '' : dmy(end)+', ')+hm(end)+' · '+mins+' мин из '+CONFIG.MINUTES+
+    (S.finished.auto ? ' (автоотправка по таймеру)' : ''));
+
+  var perScreen = DATA.map(function(sc, i){
+    var ms = S.screenMs[String(i)] || 0;
+    var num = sc.parts.length > 1 ? sc.parts[0].ex+'–'+sc.parts[sc.parts.length-1].ex : sc.parts[0].ex;
+    return '№'+num+' — '+dur(ms);
+  }).join(' · ');
+  lines.push('По заданиям: ' + perScreen);
+  lines.push('Устройство: ' + deviceLabel() + ' · Попытка №' + (S.attempt || 1));
+  return lines.join('\n');
+}
+
+function answersAsBackupText(){
+  return [
+    S.student.last + ' ' + S.student.first + ', ' + S.student.group,
+    CONFIG.TEST_LABEL,
+    collectRawAnswers()
+  ].join('\n');
+}
+
+/* 14. ОТПРАВКА В GOOGLE ФОРМУ (6 ПОЛЕЙ) ------------------------------ */
+function payloadPairs(p){
+  var pairs = [];
+  Object.keys(CONFIG.ENTRY).forEach(function(k){
+    var id = CONFIG.ENTRY[k];
+    if (/^entry\.\d+$/.test(id)) pairs.push([id, p[k] == null ? '' : String(p[k])]);
+  });
+  return pairs;
+}
+function sendFetch(pairs){
+  var body = new URLSearchParams();
+  pairs.forEach(function(kv){ body.append(kv[0], kv[1]); });
+  return fetch(CONFIG.FORM_ACTION, {method:'POST', mode:'no-cors', body:body});
+}
+function sendIframe(pairs){
+  return new Promise(function(resolve, reject){
+    if (navigator.onLine === false){ reject(new Error('offline')); return; }
+    var f = document.createElement('form');
+    f.action = CONFIG.FORM_ACTION; f.method = 'POST'; f.target = 'gfsink'; f.style.display = 'none';
+    pairs.forEach(function(kv){
+      var i = document.createElement('input');
+      i.type = 'hidden'; i.name = kv[0]; i.value = kv[1]; f.appendChild(i);
+    });
+    document.body.appendChild(f);
+    var sink = el('gfsink'), done = false;
+    var fin = function(){ if (!done){ done = true; try{ f.remove(); }catch(e){} resolve(); } };
+    sink.addEventListener('load', fin, {once:true});
+    setTimeout(fin, 5000);
+    f.submit();
+  });
+}
+function deliver(pairs){
+  var tryFetch = function(){ try { return sendFetch(pairs); } catch(e){ return Promise.reject(e); } };
+  return tryFetch().catch(function(){
+    return new Promise(function(r){ setTimeout(r, 1500); }).then(tryFetch);
+  }).catch(function(){ return sendIframe(pairs); });
+}
+
+var submitting = false;
+function submitAll(auto){
+  if (submitting) return;
+  submitting = true;
+  if (timerId){ clearInterval(timerId); timerId = null; }
+  recordScreenTime();
+  stopAudio();
+  if (!S.finished){
+    if (awayOpen) comeBack();
+    S.finished = {at:Date.now(), auto:!!auto};
+    save();
+  }
+  document.body.classList.remove('testing','blurred');
+  var payload = {
+    firstName:  S.student.first,
+    surname:    S.student.last,
+    group:      S.student.group,
+    testScore:  '⏳ Проверяется автоматически...',
+    testErrors: collectRawAnswers(),
+    integrity:  buildIntegrityReport()
+  };
+  var pairs = payloadPairs(payload);
+  screenSending();
+  var settled = false;
+  var finish = function(ok){
+    if (settled) return;
+    settled = true; submitting = false;
+    if (ok){
+      lsSet(CONFIG.STORE_DONE, {name:S.student.last+' '+S.student.first, at:S.finished.at});
+      lsDel(CONFIG.STORE_PROG);
+      screenDone(S.finished.auto);
+    } else screenFail();
+  };
+  var guard = setTimeout(function(){ finish(navigator.onLine !== false); }, 12000);
+  deliver(pairs).then(function(){ clearTimeout(guard); finish(true); },
+                      function(){ clearTimeout(guard); finish(false); });
+}
+
+/* 15. ФИНАЛЬНЫЕ ЭКРАНЫ ----------------------------------------------- */
+function screenSending(){ app('<div class="wrap final"><p class="muted">'+esc(T.sending)+'</p></div>'); }
+function screenDone(auto){
+  app('<div class="wrap"><div class="card final" style="margin-top:34px">'+
+    '<div class="tick">✓</div><h2>'+esc(auto ? T.timeUp : T.doneTitle)+'</h2>'+
+    '<p class="muted">'+esc(T.doneSub)+'</p></div></div>');
+}
+function screenFail(){
+  app('<div class="wrap"><div class="card final" style="margin-top:34px">'+
+    '<div class="tick warn">!</div><h2>'+esc(T.failTitle)+'</h2>'+
+    '<p class="muted">'+esc(T.failSub)+'</p>'+
+    '<div class="btn-row" style="margin-top:18px">'+
+      '<button class="btn btn-ghost" id="cp">'+esc(T.copy)+'</button>'+
+      '<button class="btn" id="rt">'+esc(T.retry)+'</button>'+
+    '</div></div></div>');
+  el('cp').onclick = function(){
+    var txt = answersAsBackupText(), b = el('cp');
+    var ok = function(){ b.textContent = T.copied; };
+    var old = function(){
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch(e){}
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old);
+    else old();
+  };
+  el('rt').onclick = function(){ submitAll(S.finished.auto); };
+}
+function screenAlready(d){
+  app('<div class="wrap"><div class="card final" style="margin-top:34px">'+
+    '<div class="tick stop">✓</div><h2>'+esc(T.alreadyTitle)+'</h2>'+
+    '<p class="muted">'+esc(d.name||'')+(d.at ? ' · '+dmy(d.at)+', '+hm(d.at) : '')+'</p></div></div>');
+}
+
+/* 16. ЗАПУСК --------------------------------------------------------- */
+(function boot(){
+  try {
+    var done = lsGet(CONFIG.STORE_DONE);
+    if (done){ screenAlready(done); return; }
+    var prog = lsGet(CONFIG.STORE_PROG);
+    if (prog && prog.startedAt && prog.student && prog.student.first){
+      S = prog;
+      S.ans = S.ans || {}; S.orders = S.orders || {}; S.away = S.away || []; S.screenMs = S.screenMs || {};
+      S.plays = S.plays || 0; S.pasteN = S.pasteN || 0; S.copyN = S.copyN || 0;
+      S.burstN = S.burstN || 0; S.splitN = S.splitN || 0; S.devN = S.devN || 0;
+      S.keyN = S.keyN || 0; S.printN = S.printN || 0; S.reloads = (S.reloads || 0) + 1;
+      S.idx = S.idx || 0;
+      if (S.idx >= DATA.length) S.idx = DATA.length-1;
+      S.screenEnteredAt = Date.now();
+      var e = S.away[S.away.length-1];
+      if (e && e.d === null) e.d = Math.max(0, (S.finished ? S.finished.at : Date.now()) - e.t);
+      if (S.finished){ submitAll(S.finished.auto); return; }
+      if (msLeft() <= 0){ submitAll(true); return; }
+      save(); applyWatermark(); startTimer(); renderScreen(); return;
+    }
+    screenStart();
+  } catch(e){
+    console.error(e);
+    app('<div class="wrap final"><p>'+esc(T.loadErr)+'</p></div>');
+  }
+})();
+</script>
+</body>
+</html>
